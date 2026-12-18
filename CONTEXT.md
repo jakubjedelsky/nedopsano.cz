@@ -10,9 +10,10 @@ A site for Jakub's own poems, at `nedopsano.cz` (moved from `basne.stderr.cz` on
 `stderr.cz`, and deliberately kept in that family: the colours are copied
 from the blog's theme and the local tooling is the same.
 
-Everything renders onto one page. One poem fills the screen, the neighbours
-stay off it, and blur plus fade track the scroll so the poem you are on is
-the only sharp thing. There is no JavaScript anywhere.
+The index page is the contents: the titles, newest first, with the month in
+the margin. Each poem has its own page at `/slug/`, alone in the middle of
+the screen, with a link to the newer and the older poem in the bottom
+corners. There is no JavaScript anywhere.
 
 ```
 pelicanconf.py              local config, SITEURL = localhost
@@ -20,7 +21,9 @@ publishconf.py              production override, SITEURL = https://nedopsano.cz
 build.sh                    html | clean | regenerate | serve  (copied from stderr.cz)
 content/*.md                one poem per file, Pelican colon metadata
 content/extra/CNAME         nedopsano.cz, copied to the output root
-theme/templates/index.html  the poems page, and the base for nedopsano.html
+theme/templates/base.html   the shell: head, the two top corner links, the bottom corners
+theme/templates/index.html  the contents
+theme/templates/article.html    one poem, plus the newer/older links
 theme/templates/nedopsano.html  the "about" page at /nedopsano/, linked from the top-right corner
 theme/static/css/style.css  the only stylesheet
 .github/workflows/publish.yml   push to main → build → deploy to gh-pages
@@ -39,17 +42,24 @@ druhý řádek
 druhá strofa
 ```
 
-One newline is a line break, a blank line starts a new stanza. Poems are
-ordered newest first and each one is reachable at `nedopsano.cz/#slug`.
+One newline is a line break, a blank line starts a new stanza. Spaces at the
+start of a line are kept, for stepped lines. Poems are ordered newest first
+and each one is at `nedopsano.cz/slug/`. A slug must not be `nedopsano` or
+`theme`: those paths are taken.
 
 ## Decisions and the reasons behind them
 
-- **One page, anchors only.** `ARTICLE_SAVE_AS = ''` and
-  `ARTICLE_URL = '#{slug}'`, `DIRECT_TEMPLATES = ['index', 'nedopsano']`,
-  `DEFAULT_PAGINATION = False`. No page per poem, no archive, no tags.
-  The one extra page, `/nedopsano/`, is a direct template with its text
-  inline; it extends `index.html` and overrides the `title` and `content`
-  blocks, so it reuses `.poem` for layout and gets no arrows.
+- **A page per poem, the index is the contents.** `ARTICLE_URL = '{slug}/'`,
+  `DIRECT_TEMPLATES = ['index', 'nedopsano']`, `DEFAULT_PAGINATION = False`.
+  No archive, no tags. Until 2026-12 the site was one page with `/#slug`
+  anchors. Each `<li>` in the contents has `id="slug"`, so an old link still
+  lands on the title, and `:target` colours it.
+- **The newer/older links are made in `article.html`**, from
+  `loop.previtem`/`loop.nextitem` over `articles`. Pelican has no neighbour
+  links of its own (`next_article`/`prev_article` come from a plugin).
+  `rel="next"` is the older poem, because the contents read newest first.
+- **The month shows once per group in the contents**, with
+  `loop.changed()`. The filter is `month_year`, see below.
 - **`MARKDOWN` is overridden** to add `markdown.extensions.nl2br`, which is
   what keeps verse line breaks. Overriding `MARKDOWN` discards Pelican's
   defaults, so `markdown.extensions.meta` has to be listed again or
@@ -58,7 +68,9 @@ ordered newest first and each one is reachable at `nedopsano.cz/#slug`.
   `--code-bg`/`--code-fg` vars have.
 - **Each verse line is a `<span class="line">`**, made from nl2br's `<br>`
   by the `verse_lines` Jinja filter in `pelicanconf.py`, so CSS can give
-  lines the screen wraps a hanging indent. The feed keeps plain `<br>`.
+  lines the screen wraps a hanging indent. The filter removes only the
+  newline after `<br>`, and `.line` has `white-space: pre-wrap`, so the
+  spaces that start a line stay. The feed keeps plain `<br>`.
 - **Empty `*_SAVE_AS` rather than `rm -rf` in CI.** The blog's workflow
   deletes `author`/`category`/`tag`/`tags.html` after building; doing it in
   config is cheaper and the workflow here has no cleanup step.
@@ -67,69 +79,37 @@ ordered newest first and each one is reachable at `nedopsano.cz/#slug`.
   gives the same nominative form, but only where a `cs_CZ` locale is
   installed, and the GitHub runner has none, so it would silently fall
   back to English in production.
-- **One template, no `base.html`.** With a single page to render, a base
-  template to extend would only be indirection.
 - **Colours are the blog's, verbatim** — `--bg`, `--fg`, `--muted`,
-  `--accent`, `--border` in both the light and `prefers-color-scheme: dark`
-  blocks. Same system font stack, same `clamp()` body size.
+  `--accent` in both the light and `prefers-color-scheme: dark` blocks.
+  The font is not the blog's: a system serif stack, no webfont.
 
-## The scroll effect
+## The design
 
-`animation-timeline: view()` on `.poem` drives the blur and fade from the
-poem's position in the viewport. `view()` runs from the element entering the
-bottom of the viewport to leaving the top, so 50% of the timeline is dead
-centre whatever the poem's height — that is the sharp point, and it means
-the first poem at scroll 0 and the last at maximum scroll are both sharp
-with no padding tricks.
-
-Two arrows carry the affordance. `↓` bobs at the bottom centre and fades
-over the last 15vh of the page; `↑` is hidden at the top and fades in over
-the first 15vh. Both are driven by `animation-timeline: scroll(root block)`
-and both are suppressed when there is only one poem.
-
-Things that will bite whoever edits this next:
-
-- **The `@supports` guards are load-bearing.** Without scroll-driven
-  timelines, `animation: ... both` runs as a 0s animation and settles on its
-  final keyframe: every poem would be permanently blurred and the down
-  arrow permanently invisible. Keep the animations inside the guards, and
-  keep the fade-in inside its guard. Without support (Firefox, as of
-  2026-09) both arrows are simply always on. `main::before` and
-  `main::after` — 2rem patches in `--bg` at the very top and bottom of the
-  document, above the arrows — hide the up arrow at scroll 0 and the down
-  arrow at the end, and scroll away with the page. It used to be
-  `.hint-up { opacity: 0 }` instead, which left Firefox with no up arrow.
-- **Fade ranges are fixed lengths, not percentages.** `15vh` rather than
-  `12%`, so they behave the same with three poems as with thirty.
-- **The reduced-motion override for the arrows is nested inside the
-  `@supports` block** on purpose. Lifting it out would reintroduce the 0s
-  animation problem above. It drops the bobbing and keeps the scroll-linked
-  opacity, which is not motion.
+- **`<main>` has `width: fit-content`** and sits in the middle of the
+  screen in both directions. The block is as wide as the longest line, so a
+  poem of short lines does not hang on the left of a wide column.
+- **`.corners` is the header and the footer.** The footer is always
+  rendered, also when it is empty, with the same `min-height` as the
+  header. Without it the vertical centre moves on pages with no pager.
+- **`@view-transition { navigation: auto; }`** gives a cross-fade between
+  pages in Chrome and Safari. Firefox ignores it. It is inside a
+  `prefers-reduced-motion: no-preference` guard.
 - **`.poem p:last-of-type`, not `:last-child`** — the date footer is the
-  last child now, and the closing stanza still needs its bottom margin
-  dropped.
+  last child, and the closing stanza still needs its bottom margin dropped.
 
-Two abandoned approaches, so they are not retried:
+Abandoned approaches, so they are not retried:
 
+- **One page with blur and fade on scroll** (`animation-timeline: view()`,
+  with bobbing arrows). This was the design until 2026-12. The owner's
+  verdict: the blur does not work. Git history has the CSS.
 - **Scroll snapping.** `scroll-snap-type: y proximity` pulled the page back
   to the previous poem whenever the reader scrolled a little and stopped.
-  Removed; the scroll now rests wherever it is left. `mandatory` would be
-  worse, since it fights poems taller than the viewport.
-- **Showing a slice of the next poem.** Tried at 80vh sections and then at
-  auto-height poems 30vh apart. The first did nothing useful — a short poem
-  centred in a fixed-height box leaves blank padding at both ends, so the
-  visible slice of the next poem was that padding rather than its text. The
-  second worked but the owner did not like the look. The arrows replaced it.
+- **Showing a slice of the next poem** on the one-page design. The owner
+  did not like the look.
 
-- **`body::before` / `body::after` are fixed 3.5rem strips** in `--bg`
-  at the top and bottom, so a poem taller than the screen scrolls under
-  the corner links and the arrows, not through them. `::after` paints
-  after the arrows, so `.hint` needs `z-index: 2`. `.poem` has
-  `max(5vh, 4rem)` padding so the strips never hide text at rest.
-
-Knobs worth knowing: `blur(5px)` and the `35%`/`65%` plateau in `@keyframes
-focus`, `min-height: 100vh` on `.poem`, and `bottom`/`top: 1.5rem`,
-`font-size: 1.1rem`, the `1.8s` bob and the `15vh` ranges on `.hint`.
+Knobs worth knowing: `max-width: min(34rem, 100%)` on `main`, the
+`7.5rem` month column and the `30rem` breakpoint on `.toc`, the `1.5em`
+hanging indent on `.line`, and the italic `1.5em` title.
 
 ## Deploy
 
@@ -173,8 +153,13 @@ python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
   explains why the palette looks the way it does.
 - `pelican -l`'s pretty-URL handling only overrides `do_GET`, so a
   `curl -I` HEAD request can 404 on a URL a browser loads fine. Use a plain
-  `GET` to sanity-check. Not much of an issue here, since the site is one
-  page.
-- The whole design has only ever been verified by reading the generated
-  HTML and CSS. No browser automation was available in the session that
-  built it, so every visual judgement so far is the owner's.
+  `GET` to sanity-check.
+- To look at the design without a browser extension, use headless Chrome:
+  `"/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
+  --headless=new --window-size=1280,800 --screenshot=out.png URL`.
+  The window cannot be narrower than about 500px, so for a phone width put
+  the page in an `<iframe width="375">` in a local HTML file and take a
+  screenshot of that file.
+- If `./build.sh` says `bad interpreter`, Homebrew removed the Python the
+  venv points to. Make the venv again: `python3 -m venv --clear .venv`,
+  then `pip install -r requirements.txt`.

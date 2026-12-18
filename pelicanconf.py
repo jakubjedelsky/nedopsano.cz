@@ -12,9 +12,10 @@ DEFAULT_LANG = u'cs'
 
 THEME = 'theme'
 
-# Every poem lives on the single index page, reachable by anchor.
-ARTICLE_URL = '#{slug}'
-ARTICLE_SAVE_AS = ''
+# The index is the contents; each poem has its own page at /slug/.
+# A poem must not take the slug 'nedopsano' or 'theme'.
+ARTICLE_URL = '{slug}/'
+ARTICLE_SAVE_AS = '{slug}/index.html'
 DIRECT_TEMPLATES = ['index', 'nedopsano']
 NEDOPSANO_SAVE_AS = 'nedopsano/index.html'
 DEFAULT_PAGINATION = False
@@ -65,7 +66,8 @@ def verse_lines(html):
     ponytail: assumes nl2br's plain <p>…<br>…</p>, which is all a poem is.
     """
     html = html.replace('<p>', '<p><span class="line">').replace('</p>', '</span></p>')
-    return re.sub(r'<br>\s*', '</span><span class="line">', html)
+    # Only the newline goes: spaces that start a line are the poem's own.
+    return re.sub(r'<br>\n?', '</span><span class="line">', html)
 
 
 # Month names in the nominative. strftime('%OB') gives the same, but only

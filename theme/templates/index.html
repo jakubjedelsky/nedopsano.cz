@@ -1,37 +1,12 @@
-<!DOCTYPE html>
-<html lang="{{ DEFAULT_LANG }}">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{% block title %}{{ SITENAME }}{% endblock %}</title>
-  <meta name="description" content="{% block description %}Nehledej zde dokonalost. Jen odkazy a střípky ze života, který se děje.{% endblock %}">
-  <link rel="icon" type="image/svg+xml" href="{{ SITEURL }}/favicon.svg">
-  <link rel="alternate icon" href="{{ SITEURL }}/favicon.ico">
-  <link rel="stylesheet" href="{{ SITEURL }}/theme/css/style.css?v={{ CSS_VERSION }}">
-  {% if FEED_ALL_ATOM %}
-  <link rel="alternate" type="application/atom+xml" title="{{ SITENAME }}"
-        href="{{ FEED_DOMAIN }}/{{ FEED_ALL_ATOM }}">
-  {% endif %}
-</head>
-<body>
-  <a class="corner wordmark" href="{{ SITEURL }}/">{{ SITENAME }}</a>
-  <a class="corner about" href="{{ SITEURL }}/nedopsano/">co je nedopsáno</a>
-
-  {% block content %}
-  <main>
-    {% for article in articles %}
-    <article class="poem" id="{{ article.slug }}">
-      <h2>{{ article.title }} <a class="permalink" href="#{{ article.slug }}" aria-label="Odkaz na tuto báseň">#</a></h2>
-      {{ article.content|verse_lines }}
-      <footer><time datetime="{{ article.date.isoformat() }}">{{ article.date|month_year }}</time></footer>
-    </article>
-    {% endfor %}
-  </main>
-
-  {% if articles|length > 1 %}
-  <div class="hint hint-up" aria-hidden="true">&uarr;</div>
-  <div class="hint hint-down" aria-hidden="true">&darr;</div>
-  {% endif %}
-  {% endblock %}
-</body>
-</html>
+{% extends "base.html" %}
+{% block content %}
+<ul class="toc">
+  {% for article in articles %}
+  {# The id keeps the old one-page links (/#slug) alive: they land on the title. #}
+  <li id="{{ article.slug }}">
+    {% if loop.changed(article.date|month_year) %}<time datetime="{{ article.date.strftime('%Y-%m') }}">{{ article.date|month_year }}</time>{% endif %}
+    <a href="{{ SITEURL }}/{{ article.url }}">{{ article.title }}</a>
+  </li>
+  {% endfor %}
+</ul>
+{% endblock %}

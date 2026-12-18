@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}{{ article.title }} – {{ SITENAME }}{% endblock %}
+{% block description %}{{ article.summary|striptags|escape }}{% endblock %}
+{% block content %}
+<article class="poem">
+  <h1>{{ article.title }}</h1>
+  {{ article.content|verse_lines }}
+  <footer><time datetime="{{ article.date.isoformat() }}">{{ article.date|month_year }}</time></footer>
+</article>
+{% endblock %}
+{# Reading order is the order of the contents: `articles` is newest first,
+   so "next" is the older poem. Pelican has no neighbour links of its own. #}
+{% block pager %}
+  {% for a in articles %}{% if a.slug == article.slug %}
+  {% if loop.previtem %}<a rel="prev" href="{{ SITEURL }}/{{ loop.previtem.url }}">&larr; {{ loop.previtem.title }}</a>{% endif %}
+  {% if loop.nextitem %}<a rel="next" href="{{ SITEURL }}/{{ loop.nextitem.url }}">{{ loop.nextitem.title }} &rarr;</a>{% endif %}
+  {% endif %}{% endfor %}
+{% endblock %}

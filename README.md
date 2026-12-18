@@ -1,6 +1,6 @@
 # nedopsano.cz
 
-Básně. Jedna báseň na obrazovku, další čeká pod ní rozostřená.
+Básně. Úvodní stránka je obsah, každá báseň má vlastní stránku.
 
 ## Nová báseň
 
@@ -18,7 +18,8 @@ druhá strofa
 ```
 
 Jeden konec řádku = zlom řádku (`nl2br`), prázdný řádek = nová strofa.
-Básně se řadí od nejnovější. Každá má vlastní odkaz `nedopsano.cz/#slug`.
+Mezery na začátku řádku zůstanou (odsazený verš).
+Básně se řadí od nejnovější. Každá má vlastní stránku `nedopsano.cz/slug/`.
 
 ## Build
 
