@@ -66,8 +66,10 @@ def verse_lines(html):
     ponytail: assumes nl2br's plain <p>…<br>…</p>, which is all a poem is.
     """
     html = html.replace('<p>', '<p><span class="line">').replace('</p>', '</span></p>')
-    # Only the newline goes: spaces that start a line are the poem's own.
-    return re.sub(r'<br>\n?', '</span><span class="line">', html)
+    # The <br> and a newline stay, so reader mode, copy and scrapers still
+    # see line breaks; CSS hides the <br>. Spaces that start a line are the
+    # poem's own, so only the newline after <br> moves.
+    return re.sub(r'<br>\n?', '<br></span>\n<span class="line">', html)
 
 
 # Month names in the nominative. strftime('%OB') gives the same, but only

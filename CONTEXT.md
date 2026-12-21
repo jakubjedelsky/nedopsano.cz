@@ -68,9 +68,11 @@ and each one is at `nedopsano.cz/slug/`. A slug must not be `nedopsano` or
   `--code-bg`/`--code-fg` vars have.
 - **Each verse line is a `<span class="line">`**, made from nl2br's `<br>`
   by the `verse_lines` Jinja filter in `pelicanconf.py`, so CSS can give
-  lines the screen wraps a hanging indent. The filter removes only the
-  newline after `<br>`, and `.line` has `white-space: pre-wrap`, so the
-  spaces that start a line stay. The feed keeps plain `<br>`.
+  lines the screen wraps a hanging indent. Each span keeps its `<br>`
+  (hidden by CSS) and a newline follows it, so reader mode, copy-paste and
+  scrapers do not merge the lines ("tyten zlej"). Spaces that start a line
+  stay inside the span, and `.line` has `white-space: pre-wrap`. The feed
+  keeps plain `<br>`.
 - **Empty `*_SAVE_AS` rather than `rm -rf` in CI.** The blog's workflow
   deletes `author`/`category`/`tag`/`tags.html` after building; doing it in
   config is cheaper and the workflow here has no cleanup step.

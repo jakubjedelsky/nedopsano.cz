@@ -90,6 +90,8 @@ main {
   text-indent: -1.5em;
   white-space: pre-wrap;
 }
+/* The span already breaks the line; the <br> is for readers without CSS. */
+.poem .line br { display: none; }
 
 .poem footer {
   margin-top: 2.5rem;
